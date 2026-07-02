@@ -4,7 +4,7 @@ import * as repository from '../repositories/expressions.repository.js';
 
 interface RegisterExpressionInput {
   original_text: string; // La palabra o selección exacta (ej: "developed")
-  // context_sentence: string; // La frase completa que la rodeaba
+  context_sentence: string; // La frase completa que la rodeaba
   translation: string; // Traducida por tu app de Hyprland
   word_count: number;
   source_app?: string;
@@ -33,7 +33,7 @@ function callPythonLemmatizer(text: string): { lemma: string; pos_tag: string } 
 
 export async function registerExpression({
   original_text,
-  // context_sentence,
+  context_sentence,
   translation,
   word_count,
   source_app,
@@ -62,11 +62,11 @@ export async function registerExpression({
       const cleanData = {
         expression_id: expressionId,
         variant_text: original_text,
-        // context_sentence,
+        context_sentence,
         ...(source_app && { source_app: source_app }),
       };
       // Guardamos la nueva variante de contexto histórico bajo el mismo lema
-      // repository.createVariant(cleanData);
+      repository.createVariant(cleanData);
 
       return {
         saved: true,
@@ -89,11 +89,11 @@ export async function registerExpression({
     const cleanData = {
       expression_id: expressionId,
       variant_text: original_text,
-      // context_sentence,
+      context_sentence,
       ...(source_app && { source_app: source_app }),
     };
     // 4. Registrar la variante inicial de contexto
-    // repository.createVariant(cleanData);
+    repository.createVariant(cleanData);
 
     return {
       saved: true,

@@ -69,7 +69,7 @@ export function incrementTranslationCount(lemma: string) {
       `
             UPDATE expressions
             SET
-                translation_count = translation_count + 1,
+                translation_count = translation_count + 1
             WHERE lemma = ?
         `,
     )
