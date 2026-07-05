@@ -8,7 +8,8 @@ ENDCOLOR="\e[0m"
 
 export LONG_TRANSLATION_THRESHOLD=50
 export DETAILED_TRANSLATION_THRESHOLD=4
-export VOCABULARY_API_URL="http://localhost:3000/expressions"
+export EXPRESSIONS_API_URL="http://localhost:3000/api/expressions"
+export WORDS_API_URL="http://localhost:3000/api/words"
 
 STATE_FILE="/tmp/hypr_trans_state.txt"
 export AUDIO_CACHE="/tmp/hypr_trans_voice.mp3"
@@ -97,7 +98,12 @@ hypr_trans_handle_clipboard() {
     # echo "texto: ${translation}"
     # echo "${trans_args[@]}"
     # echo "limite palabras ${DETAILED_TRANSLATION_THRESHOLD}"
-    send_event "$current_text" "$word_count"  "$translation"
+    if ((word_count > DETAILED_TRANSLATION_THRESHOLD)); then 
+        send_event "$current_text" "$word_count"  "$translation"
+    else 
+        clean_translation=$(echo "$translation" | sed 's/\x1b\[[0-9;]*m//g' | sed 's/\x1b\[[0-9;]*24m//g' | head -n 1)
+        send_event_word "$current_text" "$clean_translation"
+    fi
 }
 
 send_event() {
@@ -111,7 +117,7 @@ send_event() {
         jq -n \
             --arg original_text "$text" \
             --arg translation "$translation" \
-            --argjson word_count "$word_count" \
+            --argjson       "$word_count" \
         '{
             original_text: $original_text,
             translation: $translation,
@@ -125,7 +131,34 @@ send_event() {
         --show-error \
         --fail \
         -X POST \
-        "$VOCABULARY_API_URL" \
+        "$EXPRESSIONS_API_URL" \
+        -H "Content-Type: application/json" \
+        -d "$json"
+}
+
+send_event_word() {
+    text="$1"
+    translation="$2"
+    
+    local json
+
+    json=$(
+        jq -n \
+            --arg word "$text" \
+            --arg translation "$translation" \
+        '{
+            word: $word,
+            translation: $translation,
+        }'
+    )
+
+
+ curl \
+        --silent \
+        --show-error \
+        --fail \
+        -X POST \
+        "$WORDS_API_URL" \
         -H "Content-Type: application/json" \
         -d "$json"
 }
@@ -162,7 +195,7 @@ clear
 echo -e "${HYPR_TRANS_BLUE}🚀 Iniciando escucha del portapapeles...${ENDCOLOR}"
 echo -e "${HYPR_TRANS_GRAY}Selecciona o copia algún texto para empezar.${ENDCOLOR}"
 
-export -f hypr_trans_handle_clipboard send_event
+export -f hypr_trans_handle_clipboard send_event send_event_word
 export HYPR_TRANS_BLUE HYPR_TRANS_GREEN HYPR_TRANS_GRAY ENDCOLOR
 export -f translate_text
 export LONG_TRANSLATION_THRESHOLD

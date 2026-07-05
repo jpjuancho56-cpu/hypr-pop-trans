@@ -43,3 +43,9 @@ CREATE TABLE IF NOT EXISTS review_logs (
     
     FOREIGN KEY (expression_id) REFERENCES expressions(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    word TEXT NOT NULL,
+    translation TEXT NOT NULL
+);
